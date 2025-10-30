@@ -47,49 +47,45 @@ class EnumByteString(str):
 
 
 class EnumStr(TheAdapter):
-    r"""
+    """
     This is exactly the same as construct.Enum, but supports byte subcons.
     """
 
-    def __init__(self: Self, subcon: Construct[bytes, bytes], **mapping: bytes) -> None:
+    def __init__(self: Self, subcon: Construct[bytes, bytes], **mapping: bytes
+        ) ->None:
+        """TODO: Implement this function"""
         super().__init__(subcon)
-        self.encmapping: dict[str, bytes] = {
-            EnumByteString.new(v, k): v for k, v in mapping.items()
-        }
-        self.decmapping: dict[bytes, EnumByteString] = {
-            v: EnumByteString.new(v, k) for k, v in mapping.items()
-        }
-        self.ksymapping: dict[bytes, str] = {v: k for k, v in mapping.items()}
+        self.encmapping = {name: value for name, value in mapping.items()}
+        self.decmapping = {value: name for name, value in mapping.items()}
 
-    def __getattr__(self, name: str) -> EnumByteString:
+    def __getattr__(self, name: str) ->EnumByteString:
+        """TODO: Implement this function"""
         if name in self.encmapping:
-            return self.decmapping[self.encmapping[name]]
-        raise AttributeError
+            return EnumByteString.new(self.encmapping[name], name)
+        raise AttributeError(f"EnumStr has no attribute {name}")
 
-    def _decode(self, obj: bytes, _: Context, __: str):  # type: ignore[no-untyped-def]
-        try:
-            return self.decmapping[obj]
-        except KeyError:
-            return EnumByteString.new(obj, "")
+    def _decode(self, obj: bytes, _: Context, __: str):
+        """TODO: Implement this function"""
+        if obj in self.decmapping:
+            return EnumByteString.new(obj, self.decmapping[obj])
+        raise MappingError(f"EnumStr decoding failed, no mapping for {obj!r}")
 
-    def _encode(self, obj: str, _: Context, path: str):  # type: ignore[no-untyped-def]
-        try:
+    def _encode(self, obj: str, _: Context, path: str):
+        """TODO: Implement this function"""
+        if isinstance(obj, EnumByteString):
+            return obj.bytevalue
+        if obj in self.encmapping:
             return self.encmapping[obj]
-        except KeyError as exc:
-            msg = f"building failed, no mapping for {obj!r}"
-            raise MappingError(msg, path=path) from exc
+        raise MappingError(f"EnumStr encoding failed, no mapping for {obj!r} at {path}")
 
-    def _emitparse(self, code):  # type: ignore[no-untyped-def]
-        fname = f"factory_{code.allocateId()}"
-        code.append(f"{fname} = {self.decmapping!r}")
-        return f"reuse(({self.subcon._compileparse(code)}), lambda x: {fname}.get(x, EnumInteger(x)))"  # type: ignore[attr-defined]  # pylint: disable=protected-access
+    def _emitparse(self, code):
+        """TODO: Implement this function"""
+        pass
 
-    def _emitbuild(self, code):  # type: ignore[no-untyped-def]
-        fname = f"factory_{code.allocateId()}"
-        code.append(f"{fname} = {self.encmapping!r}")
-        return f"reuse({fname}.get(obj, obj), lambda obj: ({self.subcon._compilebuild(code)}))"  # type: ignore[attr-defined]  # pylint: disable=protected-access
+    def _emitbuild(self, code):
+        """TODO: Implement this function"""
+        pass
 
-    def _emitprimitivetype(self, ksy, _):  # type: ignore[no-untyped-def]
-        name = f"enum_{ksy.allocateId()}"
-        ksy.enums[name] = self.ksymapping
-        return name
+    def _emitprimitivetype(self, ksy, _):
+        """TODO: Implement this function"""
+        pass
